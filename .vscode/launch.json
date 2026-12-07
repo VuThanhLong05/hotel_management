@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Chạy Quản Lý Khách Sạn (MainServer)",
+            "request": "launch",
+            "mainClass": "MainServer",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

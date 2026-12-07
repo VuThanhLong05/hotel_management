@@ -1,0 +1,85 @@
+/* Tùy chỉnh giao diện nhẹ bổ sung cho Bootstrap 5 */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Màn hình đăng nhập */
+.login-bg {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 45%, #e9f2ff 100%);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 440px;
+    border-radius: 16px;
+}
+
+.login-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background-color: #e7f1ff;
+    color: #0d6efd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+}
+
+.kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+
+/* Thẻ phòng trong Tab 1 */
+.room-card {
+    border: 1px solid #dee2e6;
+    border-left-width: 5px;
+    border-radius: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.room-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.room-status-available {
+    border-left-color: #198754;
+    background-color: #f8fffb;
+}
+
+.room-status-occupied {
+    border-left-color: #dc3545;
+    background-color: #fff8f8;
+}
+
+.room-status-cleaning {
+    border-left-color: #ffc107;
+    background-color: #fffdf5;
+}
+
+.room-status-maintenance {
+    border-left-color: #6c757d;
+    background-color: #f8f9fa;
+}
+
+.available-rooms-box {
+    max-height: 210px;
+    overflow-y: auto;
+    background-color: #fcfcfd;
+}
+
+.available-room-item {
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+.available-room-item:hover {
+    background-color: #eef4ff;
+}

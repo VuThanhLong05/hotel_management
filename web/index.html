@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Khách Sạn Mini (MVC)</title>
+    <!-- Bootstrap 5.3 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- CSS tùy chỉnh -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light">
+
+    <!-- Khung thông báo Toast góc phải màn hình -->
+    <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;"></div>
+
+    <!-- =======================================================================
+         MÀN HÌNH ĐĂNG NHẬP (HIỂN THỊ KHI CHƯA ĐĂNG NHẬP)
+         ======================================================================= -->
+    <div id="login-screen" class="min-vh-100 d-flex align-items-center justify-content-center p-3 login-bg">
+        <div class="card border-0 shadow-lg login-card">
+            <div class="card-body p-4 p-sm-5">
+                <div class="text-center mb-4">
+                    <div class="login-logo mx-auto mb-3">
+                        <i class="bi bi-building-check"></i>
+                    </div>
+                    <h4 class="fw-bold mb-1">Đăng Nhập Quản Lý Khách Sạn</h4>
+                    <p class="text-muted small mb-0">Dành cho Quản lý &amp; Nhân viên lễ tân</p>
+                </div>
+
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email hoặc Số điện thoại</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" id="login-username" class="form-control" placeholder="admin@hotel.vn hoặc 0901000001" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mật khẩu</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" id="login-password" class="form-control" placeholder="Nhập mật khẩu..." required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập hệ thống
+                    </button>
+                </form>
+
+                <!-- Gợi ý tài khoản mẫu để test nhanh -->
+                <div class="mt-4 pt-3 border-top">
+                    <div class="small text-muted mb-2 fw-semibold">Tài khoản mẫu (bấm để điền nhanh):</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm flex-fill"
+                                onclick="fillDemoLogin('admin@hotel.vn', '123456')">
+                            <i class="bi bi-shield-lock me-1"></i>Admin (admin@hotel.vn)
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm flex-fill"
+                                onclick="fillDemoLogin('staff@hotel.vn', '123456')">
+                            <i class="bi bi-person-badge me-1"></i>Lễ tân (0902000002)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         GIAO DIỆN CHÍNH DASHBOARD (HIỂN THỊ SAU KHI ĐĂNG NHẬP)
+         ======================================================================= -->
+    <div id="dashboard-screen" class="d-none">
+
+        <!-- Thanh điều hướng trên cùng -->
+        <nav class="navbar navbar-dark bg-primary shadow-sm mb-4">
+            <div class="container-fluid px-4">
+                <span class="navbar-brand fw-bold d-flex align-items-center gap-2">
+                    <i class="bi bi-building-check fs-4"></i>
+                    <span>Quản Lý Khách Sạn (MVC)</span>
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-light text-primary py-2 px-3 d-none d-sm-inline-flex align-items-center gap-1">
+                        <i class="bi bi-person-circle"></i>
+                        <span id="current-user-label">---</span>
+                    </span>
+                    <button id="btn-refresh-all" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Tải lại
+                    </button>
+                    <button id="btn-logout" class="btn btn-warning btn-sm fw-semibold">
+                        <i class="bi bi-box-arrow-right me-1"></i> Đăng xuất
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4 pb-5">
+
+            <!-- Thống kê nhanh tình trạng phòng -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Tổng số phòng</div>
+                                <div id="kpi-total" class="fs-3 fw-bold text-dark">0</div>
+                            </div>
+                            <div class="kpi-icon bg-primary-subtle text-primary">
+                                <i class="bi bi-door-closed"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Phòng trống</div>
+                                <div id="kpi-available" class="fs-3 fw-bold text-success">0</div>
+                            </div>
+                            <div class="kpi-icon bg-success-subtle text-success">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Đang có khách</div>
+                                <div id="kpi-occupied" class="fs-3 fw-bold text-danger">0</div>
+                            </div>
+                            <div class="kpi-icon bg-danger-subtle text-danger">
+                                <i class="bi bi-person-fill-check"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Đang dọn / Bảo trì</div>
+                                <div id="kpi-other" class="fs-3 fw-bold text-warning">0</div>
+                            </div>
+                            <div class="kpi-icon bg-warning-subtle text-warning">
+                                <i class="bi bi-tools"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh chuyển đổi 5 Tab chức năng -->
+            <ul class="nav nav-tabs bg-white rounded-top shadow-sm px-2 pt-2 flex-wrap" id="dashboard-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-semibold" id="tab-btn-rooms" data-bs-toggle="tab"
+                            data-bs-target="#pane-rooms" type="button" role="tab">
+                        <i class="bi bi-grid-3x3-gap me-1"></i> Sơ đồ phòng
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="tab-btn-bookings" data-bs-toggle="tab"
+                            data-bs-target="#pane-bookings" type="button" role="tab">
+                        <i class="bi bi-calendar-check me-1"></i> Đặt phòng &amp; Check-in
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="tab-btn-services" data-bs-toggle="tab"
+                            data-bs-target="#pane-services" type="button" role="tab">
+                        <i class="bi bi-receipt-cutoff me-1"></i> Dịch vụ &amp; Thanh toán
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="tab-btn-manage-rooms" data-bs-toggle="tab"
+                            data-bs-target="#pane-manage-rooms" type="button" role="tab">
+                        <i class="bi bi-building-gear me-1"></i> QL Phòng &amp; Loại phòng
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="tab-btn-manage-services" data-bs-toggle="tab"
+                            data-bs-target="#pane-manage-services" type="button" role="tab">
+                        <i class="bi bi-cup-hot me-1"></i> QL Dịch vụ
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Nội dung của 5 Tab -->
+            <div class="tab-content bg-white rounded-bottom shadow-sm p-4">
+
+                <!-- ===========================================================
+                     TAB 1: SƠ ĐỒ PHÒNG
+                     =========================================================== -->
+                <div class="tab-pane fade show active" id="pane-rooms" role="tabpanel">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex flex-wrap gap-2" id="room-filter-group">
+                            <button class="btn btn-sm btn-primary active" data-room-filter="all">Tất cả</button>
+                            <button class="btn btn-sm btn-outline-success" data-room-filter="available">Trống</button>
+                            <button class="btn btn-sm btn-outline-danger" data-room-filter="occupied">Đang ở</button>
+                            <button class="btn btn-sm btn-outline-warning" data-room-filter="cleaning">Đang dọn</button>
+                            <button class="btn btn-sm btn-outline-secondary" data-room-filter="maintenance">Bảo trì</button>
+                        </div>
+                        <div class="small text-muted">
+                            <span class="badge bg-success me-1">Trống</span>
+                            <span class="badge bg-danger me-1">Đang ở</span>
+                            <span class="badge bg-warning text-dark me-1">Đang dọn</span>
+                            <span class="badge bg-secondary">Bảo trì</span>
+                        </div>
+                    </div>
+                    <div id="rooms-grid" class="row g-3"></div>
+                </div>
+
+                <!-- ===========================================================
+                     TAB 2: ĐẶT PHÒNG & CHECK-IN
+                     =========================================================== -->
+                <div class="tab-pane fade" id="pane-bookings" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-lg-5">
+                            <div class="card border">
+                                <div class="card-header bg-primary-subtle fw-bold text-primary">
+                                    <i class="bi bi-plus-circle me-1"></i> Tạo đơn đặt phòng mới
+                                </div>
+                                <div class="card-body">
+                                    <form id="booking-form">
+                                        <label class="form-label fw-semibold">1. Thông tin khách hàng</label>
+                                        <div class="btn-group w-100 mb-3" role="group">
+                                            <input type="radio" class="btn-check" name="customerMode" id="mode-existing" value="existing" checked>
+                                            <label class="btn btn-outline-primary btn-sm" for="mode-existing">Khách hàng đã có</label>
+
+                                            <input type="radio" class="btn-check" name="customerMode" id="mode-new" value="new">
+                                            <label class="btn btn-outline-primary btn-sm" for="mode-new">Nhập khách mới</label>
+                                        </div>
+
+                                        <div id="existing-customer-box" class="mb-3">
+                                            <select id="booking-customer-select" class="form-select">
+                                                <option value="">-- Chọn khách hàng --</option>
+                                            </select>
+                                        </div>
+
+                                        <div id="new-customer-box" class="d-none border rounded p-3 bg-light mb-3">
+                                            <div class="mb-2">
+                                                <label class="form-label small mb-1">Họ và tên <span class="text-danger">*</span></label>
+                                                <input type="text" id="new-customer-name" class="form-control form-control-sm" placeholder="Ví dụ: Nguyễn Văn Nam">
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-6">
+                                                    <label class="form-label small mb-1">Số điện thoại <span class="text-danger">*</span></label>
+                                                    <input type="text" id="new-customer-phone" class="form-control form-control-sm" placeholder="09xxxxxxxx">
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small mb-1">CCCD (nếu có)</label>
+                                                    <input type="text" id="new-customer-cccd" class="form-control form-control-sm" placeholder="00109...">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <label class="form-label fw-semibold">2. Ngày nhận &amp; trả phòng</label>
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted mb-1">Ngày nhận</label>
+                                                <input type="date" id="booking-checkin-date" class="form-control" required>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted mb-1">Ngày trả</label>
+                                                <input type="date" id="booking-checkout-date" class="form-control" required>
+                                            </div>
+                                        </div>
+
+                                        <label class="form-label fw-semibold">3. Chọn phòng trống</label>
+                                        <div id="booking-available-rooms" class="available-rooms-box border rounded p-2 mb-3"></div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label small mb-1">Ghi chú đơn đặt</label>
+                                            <input type="text" id="booking-note" class="form-control form-control-sm" placeholder="Ví dụ: Khách đến nhận phòng muộn...">
+                                        </div>
+
+                                        <div class="form-check mb-3">
+                                            <input class="form-check-input" type="checkbox" id="booking-checkin-now">
+                                            <label class="form-check-label small fw-semibold" for="booking-checkin-now">
+                                                Nhận phòng ngay (Check-in luôn khi tạo đơn)
+                                            </label>
+                                        </div>
+
+                                        <div id="booking-estimate" class="alert alert-info py-2 small mb-3">
+                                            Chọn phòng và ngày để xem tạm tính tiền phòng.
+                                        </div>
+
+                                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                                            <i class="bi bi-save me-1"></i> Tạo đơn đặt phòng
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7">
+                            <div class="card border h-100">
+                                <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <span class="fw-bold"><i class="bi bi-list-ul me-1"></i> Danh sách đơn đặt phòng</span>
+                                    <select id="booking-status-filter" class="form-select form-select-sm w-auto">
+                                        <option value="all">Tất cả trạng thái</option>
+                                        <option value="confirmed">Chờ nhận phòng (confirmed)</option>
+                                        <option value="checked_in">Đang ở (checked_in)</option>
+                                        <option value="checked_out">Đã trả phòng (checked_out)</option>
+                                        <option value="cancelled">Đã hủy (cancelled)</option>
+                                    </select>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0 small">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Mã đơn</th>
+                                                    <th>Khách hàng</th>
+                                                    <th>Phòng</th>
+                                                    <th>Nhận / Trả</th>
+                                                    <th class="text-end">Tổng tiền</th>
+                                                    <th>Trạng thái</th>
+                                                    <th class="text-end">Thao tác</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="bookings-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===========================================================
+                     TAB 3: DỊCH VỤ & THANH TOÁN
+                     =========================================================== -->
+                <div class="tab-pane fade" id="pane-services" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-lg-5">
+                            <div class="card border mb-3">
+                                <div class="card-header bg-primary-subtle fw-bold text-primary">
+                                    <i class="bi bi-key me-1"></i> Chọn đơn đang ở (checked_in)
+                                </div>
+                                <div class="card-body">
+                                    <select id="service-booking-select" class="form-select">
+                                        <option value="">-- Chọn đơn khách đang ở --</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="card border mb-3">
+                                <div class="card-header bg-light fw-bold">
+                                    <i class="bi bi-cup-straw me-1"></i> Gọi thêm dịch vụ
+                                </div>
+                                <div class="card-body">
+                                    <form id="add-service-form">
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Dịch vụ</label>
+                                            <select id="service-select" class="form-select" required>
+                                                <option value="">-- Chọn dịch vụ --</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Số lượng</label>
+                                            <input type="number" id="service-quantity" class="form-control" min="1" value="1" required>
+                                        </div>
+                                        <button type="submit" class="btn btn-outline-primary w-100 fw-semibold">
+                                            <i class="bi bi-plus-lg me-1"></i> Thêm dịch vụ vào đơn
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="card border border-success">
+                                <div class="card-header bg-success-subtle fw-bold text-success">
+                                    <i class="bi bi-cash-coin me-1"></i> Hóa đơn &amp; Thanh toán trả phòng
+                                </div>
+                                <div class="card-body">
+                                    <div class="small text-muted mb-1">Khách hàng: <strong id="bill-customer-info" class="text-dark">---</strong></div>
+                                    <div class="small text-muted mb-3">Phòng đang ở: <strong id="bill-rooms-info" class="text-dark">---</strong></div>
+
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Tiền phòng (<span id="bill-nights">0</span> đêm):</span>
+                                        <strong id="bill-room-total">0 ₫</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Tiền dịch vụ phát sinh:</span>
+                                        <strong id="bill-service-total">0 ₫</strong>
+                                    </div>
+                                    <hr>
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="fs-6 fw-bold">Tổng cần thanh toán:</span>
+                                        <span id="bill-grand-total" class="fs-4 fw-bold text-danger">0 ₫</span>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Phương thức thanh toán</label>
+                                        <select id="payment-method-select" class="form-select">
+                                            <option value="cash">Tiền mặt (cash)</option>
+                                            <option value="bank_transfer">Chuyển khoản (bank_transfer)</option>
+                                            <option value="card">Thẻ ngân hàng (card)</option>
+                                            <option value="momo">Ví MoMo (momo)</option>
+                                        </select>
+                                    </div>
+
+                                    <button id="btn-checkout-pay" type="button" class="btn btn-success w-100 fw-bold py-2" disabled>
+                                        <i class="bi bi-check2-circle me-1"></i> Thanh toán &amp; Trả phòng
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7">
+                            <div class="card border mb-4">
+                                <div class="card-header bg-light fw-bold">
+                                    <i class="bi bi-cart-check me-1"></i> Danh sách dịch vụ đã dùng của đơn đang chọn
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-striped align-middle mb-0 small">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Tên dịch vụ</th>
+                                                    <th class="text-end">Đơn giá</th>
+                                                    <th class="text-center">SL</th>
+                                                    <th class="text-end">Thành tiền</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="booking-services-tbody">
+                                                <tr>
+                                                    <td colspan="4" class="text-center text-muted py-3">
+                                                        Hãy chọn một đơn đang ở bên trái để xem chi tiết dịch vụ.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card border">
+                                <div class="card-header bg-light fw-bold">
+                                    <i class="bi bi-clock-history me-1"></i> Lịch sử thanh toán gần đây (bảng payments)
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-hover align-middle mb-0 small">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Mã đơn</th>
+                                                    <th>Khách hàng</th>
+                                                    <th class="text-end">Số tiền</th>
+                                                    <th>Hình thức</th>
+                                                    <th>Thời gian</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="payments-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===========================================================
+                     TAB 4: QUẢN LÝ PHÒNG & LOẠI PHÒNG (THÊM / SỬA / XÓA)
+                     =========================================================== -->
+                <div class="tab-pane fade" id="pane-manage-rooms" role="tabpanel">
+                    <div class="row g-4">
+                        <!-- PHẦN 4A: QUẢN LÝ LOẠI PHÒNG -->
+                        <div class="col-12">
+                            <div class="card border">
+                                <div class="card-header bg-primary-subtle fw-bold text-primary">
+                                    <i class="bi bi-tags me-1"></i> Quản lý Loại phòng (room_types)
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-4">
+                                        <div class="col-lg-4">
+                                            <form id="room-type-form" class="border rounded p-3 bg-light">
+                                                <h6 id="rt-form-title" class="fw-bold mb-3">Thêm loại phòng mới</h6>
+                                                <input type="hidden" id="rt-id">
+
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold mb-1">Tên loại phòng <span class="text-danger">*</span></label>
+                                                    <input type="text" id="rt-name" class="form-control form-control-sm" placeholder="Ví dụ: Suite Biển" required>
+                                                </div>
+                                                <div class="row g-2 mb-2">
+                                                    <div class="col-7">
+                                                        <label class="form-label small fw-semibold mb-1">Giá / đêm (VNĐ) <span class="text-danger">*</span></label>
+                                                        <input type="number" id="rt-price" class="form-control form-control-sm" min="1000" step="1000" placeholder="500000" required>
+                                                    </div>
+                                                    <div class="col-5">
+                                                        <label class="form-label small fw-semibold mb-1">Sức chứa <span class="text-danger">*</span></label>
+                                                        <input type="number" id="rt-capacity" class="form-control form-control-sm" min="1" value="2" required>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold mb-1">Mô tả</label>
+                                                    <textarea id="rt-description" class="form-control form-control-sm" rows="2" placeholder="Mô tả tiện nghi loại phòng..."></textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold mb-1">Link hình ảnh (tùy chọn)</label>
+                                                    <input type="text" id="rt-image-url" class="form-control form-control-sm" placeholder="https://...">
+                                                </div>
+                                                <div class="d-flex gap-2">
+                                                    <button type="submit" id="rt-submit-btn" class="btn btn-primary btn-sm flex-fill fw-semibold">
+                                                        <i class="bi bi-plus-lg me-1"></i> Thêm loại phòng
+                                                    </button>
+                                                    <button type="button" id="rt-cancel-btn" class="btn btn-outline-secondary btn-sm d-none" onclick="resetRoomTypeForm()">
+                                                        Hủy sửa
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+
+                                        <div class="col-lg-8">
+                                            <div class="table-responsive">
+                                                <table class="table table-hover align-middle small mb-0">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th>ID</th>
+                                                            <th>Tên loại phòng</th>
+                                                            <th class="text-end">Giá mặc định</th>
+                                                            <th class="text-center">Sức chứa</th>
+                                                            <th>Mô tả</th>
+                                                            <th class="text-end">Thao tác</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="room-types-tbody"></tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PHẦN 4B: QUẢN LÝ PHÒNG -->
+                        <div class="col-12">
+                            <div class="card border">
+                                <div class="card-header bg-success-subtle fw-bold text-success">
+                                    <i class="bi bi-door-open me-1"></i> Quản lý Phòng (rooms)
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-4">
+                                        <div class="col-lg-4">
+                                            <form id="room-manage-form" class="border rounded p-3 bg-light">
+                                                <h6 id="room-form-title" class="fw-bold mb-3">Thêm phòng mới</h6>
+                                                <input type="hidden" id="room-manage-id">
+
+                                                <div class="row g-2 mb-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-semibold mb-1">Số phòng <span class="text-danger">*</span></label>
+                                                        <input type="text" id="room-manage-number" class="form-control form-control-sm" placeholder="Ví dụ: 401" required>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-semibold mb-1">Tầng <span class="text-danger">*</span></label>
+                                                        <input type="number" id="room-manage-floor" class="form-control form-control-sm" min="1" value="1" required>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold mb-1">Loại phòng <span class="text-danger">*</span></label>
+                                                    <select id="room-manage-type" class="form-select form-select-sm" required>
+                                                        <option value="">-- Chọn loại phòng --</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold mb-1">Trạng thái</label>
+                                                    <select id="room-manage-status" class="form-select form-select-sm">
+                                                        <option value="available">Trống (available)</option>
+                                                        <option value="occupied">Đang ở (occupied)</option>
+                                                        <option value="cleaning">Đang dọn (cleaning)</option>
+                                                        <option value="maintenance">Bảo trì (maintenance)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="d-flex gap-2">
+                                                    <button type="submit" id="room-submit-btn" class="btn btn-success btn-sm flex-fill fw-semibold">
+                                                        <i class="bi bi-plus-lg me-1"></i> Thêm phòng
+                                                    </button>
+                                                    <button type="button" id="room-cancel-btn" class="btn btn-outline-secondary btn-sm d-none" onclick="resetRoomManageForm()">
+                                                        Hủy sửa
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+
+                                        <div class="col-lg-8">
+                                            <div class="table-responsive">
+                                                <table class="table table-hover align-middle small mb-0">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th>Số phòng</th>
+                                                            <th class="text-center">Tầng</th>
+                                                            <th>Loại phòng</th>
+                                                            <th class="text-end">Giá / đêm</th>
+                                                            <th>Trạng thái</th>
+                                                            <th class="text-end">Thao tác</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="manage-rooms-tbody"></tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===========================================================
+                     TAB 5: QUẢN LÝ DỊCH VỤ (THÊM / SỬA / XÓA)
+                     =========================================================== -->
+                <div class="tab-pane fade" id="pane-manage-services" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-lg-4">
+                            <div class="card border">
+                                <div class="card-header bg-primary-subtle fw-bold text-primary">
+                                    <i class="bi bi-cup-hot me-1"></i> <span id="srv-form-title">Thêm dịch vụ mới</span>
+                                </div>
+                                <div class="card-body">
+                                    <form id="service-manage-form">
+                                        <input type="hidden" id="srv-id">
+
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Tên dịch vụ <span class="text-danger">*</span></label>
+                                            <input type="text" id="srv-name" class="form-control" placeholder="Ví dụ: Nước cam ép" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Đơn giá (VNĐ) <span class="text-danger">*</span></label>
+                                            <input type="number" id="srv-price" class="form-control" min="0" step="1000" placeholder="35000" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Đơn vị tính <span class="text-danger">*</span></label>
+                                            <input type="text" id="srv-unit" class="form-control" placeholder="Ly / Chai / Lon / Suất / Kg..." required>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" id="srv-submit-btn" class="btn btn-primary flex-fill fw-semibold">
+                                                <i class="bi bi-plus-lg me-1"></i> Thêm dịch vụ
+                                            </button>
+                                            <button type="button" id="srv-cancel-btn" class="btn btn-outline-secondary d-none" onclick="resetServiceManageForm()">
+                                                Hủy sửa
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-8">
+                            <div class="card border h-100">
+                                <div class="card-header bg-light fw-bold">
+                                    <i class="bi bi-list-check me-1"></i> Danh mục dịch vụ hiện có (services)
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle small mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Tên dịch vụ</th>
+                                                    <th class="text-end">Đơn giá</th>
+                                                    <th>Đơn vị</th>
+                                                    <th class="text-end">Thao tác</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="manage-services-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5.3 JS Bundle CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- JavaScript gọi REST API từ Java Server -->
+    <script src="app.js"></script>
+</body>
+</html>
