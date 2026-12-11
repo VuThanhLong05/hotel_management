@@ -57,7 +57,7 @@ public class MainServer {
 
         System.out.println("============================================================");
         System.out.println("Server Quản lý Khách sạn (MVC) đang chạy tại: http://localhost:" + PORT);
-        System.out.println("Tài khoản đăng nhập mẫu: admin@hotel.vn / 123456");
+        // System.out.println("Tài khoản đăng nhập mẫu: admin@hotel.vn / 123456");
         System.out.println("============================================================");
     }
 
